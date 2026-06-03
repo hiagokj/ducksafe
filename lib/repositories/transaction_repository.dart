@@ -15,9 +15,11 @@ class TransactionRepository {
       for (int i = 0; i < box.length; i++) {
         final data = box.getAt(i);
         if (data is Map) {
-          transactions.add(TransactionModel.fromMap(
-            Map<String, dynamic>.from(data),
-          ));
+          final map = Map<String, dynamic>.from(data);
+          if (map['id'] == null) {
+            map['id'] = box.keyAt(i) as int?;
+          }
+          transactions.add(TransactionModel.fromMap(map));
         }
       }
       return transactions.reversed.toList();
@@ -32,7 +34,18 @@ class TransactionRepository {
   Future<void> addTransaction(TransactionModel transaction) async {
     if (kIsWeb) {
       final box = await Hive.openBox('transactions');
-      await box.add(transaction.toMap());
+      final existingIds = box.values
+          .whereType<Map>()
+          .map((data) => data['id'] as int?)
+          .where((id) => id != null)
+          .cast<int>()
+          .toList();
+      final nextId = existingIds.isEmpty
+          ? 1
+          : existingIds.reduce((current, next) => current > next ? current : next) + 1;
+      final transactionMap = Map<String, dynamic>.from(transaction.toMap());
+      transactionMap['id'] = transaction.id ?? nextId;
+      await box.add(transactionMap);
       return;
     }
 

@@ -273,6 +273,7 @@ class _AddTransactionSheetState
 
                     final transaction =
                         TransactionModel(
+                      id: widget.transaction?.id,
                       title:
                           titleController.text.trim(),
                       value: double.parse(
